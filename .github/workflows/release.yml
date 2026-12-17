@@ -3,6 +3,10 @@ name: Publish verified update
 on:
   push:
     tags: ['v*']
+  # Manual start on the default branch, also from GitHub Mobile:
+  # Actions -> Publish verified update -> Run workflow. Releases the POM version
+  # and creates its tag on the tested commit; an existing tag stops the run.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -21,12 +25,64 @@ jobs:
         with:
           name: lifecore-plugin
           path: target
-      - name: Generate manifest from the tested release JAR
+      - name: Determine release tag
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+              echo "::error::Start this workflow on $DEFAULT_BRANCH."
+              exit 1
+            fi
+            jars=(target/lifeplugin-*.jar)
+            if [ "${#jars[@]}" -ne 1 ]; then
+              echo "::error::Expected exactly one plugin JAR."
+              exit 1
+            fi
+            version="${jars[0]#target/lifeplugin-}"
+            tag="v${version%.jar}"
+          else
+            tag="$REF_NAME"
+          fi
+          if ! [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Release tag $tag is not a stable semantic version."
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+              echo "::error::Tag $tag already exists. Raise the version in pom.xml and plugin.yml first."
+              exit 1
+            elif [ $? -ne 2 ]; then
+              echo "::error::Could not check whether tag $tag exists."
+              exit 1
+            fi
+          fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+      - name: Generate manifest from the tested release JAR
         run: python3 tools/create-update-manifest.py target/lifeplugin-*.jar --repository "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --output target/lifecore-update.json
+      - name: Prepare release notes
+        run: |
+          notes=".github/release-notes/$RELEASE_TAG.md"
+          if [ -f "$notes" ]; then
+            jar_sha=$(sha256sum target/lifeplugin-*.jar | cut -d' ' -f1)
+            manifest_sha=$(sha256sum target/lifecore-update.json | cut -d' ' -f1)
+            sed -e "s/@@JAR_SHA256@@/$jar_sha/g" -e "s/@@MANIFEST_SHA256@@/$manifest_sha/g" "$notes" > target/release-notes.md
+            echo "NOTES_OPTION=--notes-file=target/release-notes.md" >> "$GITHUB_ENV"
+          else
+            echo "NOTES_OPTION=--generate-notes" >> "$GITHUB_ENV"
+          fi
       - name: Publish JAR and its verified-update manifest
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: gh release create "$RELEASE_TAG" --verify-tag --generate-notes target/lifeplugin-*.jar target/lifecore-update.json
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            placement=(--target "$GITHUB_SHA")
+          else
+            placement=(--verify-tag)
+          fi
+          gh release create "$RELEASE_TAG" "${placement[@]}" --title "LifeCore ${RELEASE_TAG#v}" "$NOTES_OPTION" \
+            target/lifeplugin-*.jar target/lifecore-update.json
