@@ -43,7 +43,7 @@ class UpdateManagerTest {
     }
     private static JsonObject manifest(HttpFixture fixture, String version, byte[] jar) {
         JsonObject manifest = new JsonObject(); manifest.addProperty("schemaVersion", 1); manifest.addProperty("version", version);
-        manifest.addProperty("minecraft", "26.3"); manifest.addProperty("jarUrl", fixture.uri("/LifeCore.jar").toString()); manifest.addProperty("sha256", ContentChecks.sha256(jar)); return manifest;
+        manifest.addProperty("minecraft", "26.4"); manifest.addProperty("jarUrl", fixture.uri("/LifeCore.jar").toString()); manifest.addProperty("sha256", ContentChecks.sha256(jar)); return manifest;
     }
     private static void serve(HttpFixture fixture, String version, byte[] jar, JsonObject manifest) {
         JsonObject release = new JsonObject(); release.addProperty("tag_name", "v" + version); release.addProperty("draft", false); release.addProperty("prerelease", false);
@@ -52,7 +52,7 @@ class UpdateManagerTest {
         JsonObject binary = new JsonObject(); binary.addProperty("name", "LifeCore.jar"); binary.addProperty("browser_download_url", fixture.uri("/LifeCore.jar").toString()); assets.add(binary);
         release.add("assets", assets); fixture.put("/latest", release.toString()); fixture.put("/manifest", manifest.toString()); fixture.put("/LifeCore.jar", jar);
     }
-    private static byte[] validJar(String version) throws IOException { return jar("LifeCore", "de.felix.lifeplugin.Main", "26.3", version, true, false); }
+    private static byte[] validJar(String version) throws IOException { return jar("LifeCore", "de.felix.lifeplugin.Main", "26.4", version, true, false); }
 
     @Test void checksNumericVersionAndStagesVerifiedJarWithoutChangingRunningPlugin() throws Exception {
         try (HttpFixture fixture = new HttpFixture()) {
@@ -81,7 +81,7 @@ class UpdateManagerTest {
             UpdateManager manager = manager(fixture, "2.1.0"); assertThrows(IOException.class, manager::check);
             manifest = manifest(fixture, "2.3.0", jar); serve(fixture, "2.2.0", jar, manifest); assertThrows(IOException.class, manager::check);
             manifest = manifest(fixture, "2.2.0", jar); manifest.addProperty("sha256", ""); serve(fixture, "2.2.0", jar, manifest); assertThrows(IOException.class, manager::check);
-            manifest = manifest(fixture, "2.2.0", jar); manifest.addProperty("minecraft", "26.2"); serve(fixture, "2.2.0", jar, manifest); assertTrue(manager.check().isEmpty());
+            manifest = manifest(fixture, "2.2.0", jar); manifest.addProperty("minecraft", "26.3"); serve(fixture, "2.2.0", jar, manifest); assertTrue(manager.check().isEmpty());
             manifest = manifest(fixture, "2.2.0", jar); manifest.addProperty("command", "run code"); serve(fixture, "2.2.0", jar, manifest); assertThrows(IOException.class, manager::check);
             assertThrows(IOException.class, () -> manager.download(new UpdateManager.UpdateInfo("2.2.0", fixture.uri("/LifeCore.jar"), ContentChecks.sha256(jar))));
         }
@@ -99,12 +99,12 @@ class UpdateManagerTest {
     @Test void rejectsWrongPluginApiVersionMainClassAndArchivePaths() throws Exception {
         try (HttpFixture fixture = new HttpFixture()) {
             byte[][] invalid = {
-                    jar("OtherPlugin", "de.felix.lifeplugin.Main", "26.3", "2.2.0", true, false),
-                    jar("LifeCore", "attacker.Main", "26.3", "2.2.0", true, false),
-                    jar("LifeCore", "de.felix.lifeplugin.Main", "26.2", "2.2.0", true, false),
-                    jar("LifeCore", "de.felix.lifeplugin.Main", "26.3", "2.3.0", true, false),
-                    jar("LifeCore", "de.felix.lifeplugin.Main", "26.3", "2.2.0", false, false),
-                    jar("LifeCore", "de.felix.lifeplugin.Main", "26.3", "2.2.0", true, true),
+                    jar("OtherPlugin", "de.felix.lifeplugin.Main", "26.4", "2.2.0", true, false),
+                    jar("LifeCore", "attacker.Main", "26.4", "2.2.0", true, false),
+                    jar("LifeCore", "de.felix.lifeplugin.Main", "26.3", "2.2.0", true, false),
+                    jar("LifeCore", "de.felix.lifeplugin.Main", "26.4", "2.3.0", true, false),
+                    jar("LifeCore", "de.felix.lifeplugin.Main", "26.4", "2.2.0", false, false),
+                    jar("LifeCore", "de.felix.lifeplugin.Main", "26.4", "2.2.0", true, true),
                     "not a JAR".getBytes(StandardCharsets.UTF_8)
             };
             UpdateManager manager = manager(fixture, "2.1.0");
