@@ -84,7 +84,7 @@ public final class GitHubChallengeDownloader {
             if (!download.id().equals(challenge.getId())) throw new IOException("Downloaded challenge id differs from index");
             parsed.put(challenge.getId(), challenge);
         }
-        // Validate every download before the first write, and serialize with local/marketplace installs.
+        // Validate every download before the first write, and serialize with local installs.
         synchronized (manager) {
             Map<String, byte[]> previous = new LinkedHashMap<>();
             List<String> installed = new ArrayList<>();

@@ -8,7 +8,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ModeCodecTest {
     private static ModeDefinition sample() {
-        return new ModeDefinition("example", "Example", "A safe mode", "DIAMOND", 3, 10, true, true, 1, false);
+        return new ModeDefinition("example", "Example", "A safe mode", "DIAMOND", 3, 10, true, true, 1, true,
+                1440, true, true);
     }
 
     @Test
@@ -19,6 +20,26 @@ class ModeCodecTest {
         assertEquals(mode, ModeCodec.fromJson(ModeCodec.parseJson(encoded.toString())));
         assertTrue(encoded.get("starting-lives").getAsJsonPrimitive().isNumber());
         assertTrue(encoded.get("ban-on-zero").getAsJsonPrimitive().isBoolean());
+        assertEquals(1440, encoded.get("ban-minutes").getAsInt());
+        assertTrue(encoded.get("allow-revive").getAsBoolean());
+        assertTrue(encoded.get("life-items").getAsBoolean());
+    }
+
+    @Test
+    void fieldsAddedIn22AreOptionalAndDefaultToTheOldBehaviour() {
+        JsonObject old = ModeCodec.toJson(sample());
+        ModeCodec.OPTIONAL_FIELDS.forEach(old::remove);
+        assertEquals(ModeCodec.REQUIRED_FIELDS, old.keySet());
+        ModeDefinition decoded = ModeCodec.fromJson(old);
+        assertEquals(0, decoded.banMinutes());
+        assertFalse(decoded.allowRevive());
+        assertFalse(decoded.lifeItems());
+        assertEquals(ModeCodec.FIELDS, ModeCodec.toJson(decoded).keySet());
+        for (String required : ModeCodec.REQUIRED_FIELDS) {
+            JsonObject incomplete = ModeCodec.toJson(sample());
+            incomplete.remove(required);
+            assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(incomplete), required);
+        }
     }
 
     @Test
@@ -34,7 +55,7 @@ class ModeCodecTest {
 
     @Test
     void rejectsPrimitiveTypeCoercionNullAndOutOfRangeNumbers() {
-        for (String field : new String[]{"starting-lives", "max-lives", "steal-amount"}) {
+        for (String field : new String[]{"starting-lives", "max-lives", "steal-amount", "ban-minutes"}) {
             JsonObject object = ModeCodec.toJson(sample());
             object.addProperty(field, "3");
             assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(object));
@@ -43,11 +64,20 @@ class ModeCodecTest {
             object.addProperty(field, 9_223_372_036_854_775_807L);
             assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(object));
         }
-        JsonObject object = ModeCodec.toJson(sample());
-        object.addProperty("ban-on-zero", "false");
-        assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(object));
-        object.add("ban-on-zero", JsonNull.INSTANCE);
-        assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(object));
+        for (String field : new String[]{"ban-on-zero", "allow-revive", "life-items"}) {
+            JsonObject object = ModeCodec.toJson(sample());
+            object.addProperty(field, "false");
+            assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(object), field);
+            object.addProperty(field, 0);
+            assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(object), field);
+            object.add(field, JsonNull.INSTANCE);
+            assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(object), field);
+        }
+        for (int minutes : new int[]{-1, ModeDefinition.MAX_BAN_MINUTES + 1}) {
+            JsonObject object = ModeCodec.toJson(sample());
+            object.addProperty("ban-minutes", minutes);
+            assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(object), String.valueOf(minutes));
+        }
         JsonObject numberName = ModeCodec.toJson(sample());
         numberName.addProperty("name", 42);
         assertThrows(IllegalArgumentException.class, () -> ModeCodec.fromJson(numberName));

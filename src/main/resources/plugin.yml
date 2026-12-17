@@ -1,14 +1,15 @@
 name: LifeCore
-version: 2.1.1
+version: 2.2.0
 main: de.felix.lifeplugin.Main
 api-version: '26.4'
 author: WRNlabs
 depend: [WRN-API]
+softdepend: [PlaceholderAPI]
 commands:
   lifecore:
     aliases: [lc]
-    description: LifeCore status, persistence and verified updates
-    usage: /lifecore <status|flush|update [check|download]>
+    description: LifeCore status, persistence, language files and verified updates
+    usage: /lifecore <status|flush|reloadlang|update [check|download]>
     permission: life.admin
   mode:
     description: Select, build or generate a game mode
@@ -17,18 +18,26 @@ commands:
   modegui:
     description: Open the mode selector
     permission: life.mode
-  livesgui:
-    aliases: [lives, leben, life]
-    description: Edit online player lives
+  lives:
+    aliases: [livesgui, leben, life]
+    description: Show or change lives, also of offline players and from the console
+    usage: /lives [get|set|add|remove|revive|history] <player> [amount]
     permission: life.admin
+  revive:
+    aliases: [wiederbeleben]
+    description: Give one of your lives to an eliminated player
+    usage: /revive <player>
+    permission: life.revive
+  withdraw:
+    aliases: [auszahlen]
+    description: Withdraw lives as tradable life items
+    usage: /withdraw [amount]
+    permission: life.withdraw
   langgui:
-    aliases: [lang, language]
-    description: Choose player language
+    aliases: [lang, language, sprache]
+    description: Choose your language
+    usage: /langgui [auto|language]
     permission: life.language
-  market:
-    description: Browse and download verified mode packs
-    usage: /market [refresh|install id [--replace]]
-    permission: life.market
   challenge:
     description: Show challenge progress or refresh the online challenge index
     usage: /challenge [refresh]
@@ -39,14 +48,11 @@ permissions:
     children:
       life.mode: true
       life.ai: true
-      life.market: true
       life.online: true
       life.update: true
   life.mode:
     default: op
   life.ai:
-    default: op
-  life.market:
     default: op
   life.online:
     default: op
@@ -55,4 +61,8 @@ permissions:
   life.language:
     default: true
   life.challenge:
+    default: true
+  life.revive:
+    default: true
+  life.withdraw:
     default: true

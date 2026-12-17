@@ -56,7 +56,7 @@ public final class SafeHttpClient {
         for (int redirects = 0; redirects <= 4; redirects++) {
             validate(current);
             HttpRequest request = HttpRequest.newBuilder(current).timeout(timeout)
-                    .header("User-Agent", "LifeCore/2.1")
+                    .header("User-Agent", "LifeCore/2.2")
                     .header("Accept", "application/json, application/octet-stream;q=0.9")
                     .GET().build();
             CompletableFuture<HttpResponse<byte[]>> pending = client.sendAsync(request, ignored -> new LimitedBody(maxBytes));

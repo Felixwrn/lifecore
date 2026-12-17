@@ -159,6 +159,48 @@ class ModeRepositoryTest {
     }
 
     @Test
+    void filesFrom21LoadWithDefaultsAndSavingAddsTheNewFields() throws IOException {
+        ModeRepository repository = new ModeRepository(temporary.resolve("modes"));
+        repository.load();
+        String previous = """
+                mode:
+                  id: classic
+                  name: Classic
+                  description: Saved by 2.1
+                  icon: DIAMOND
+                  starting-lives: 3
+                  max-lives: 10
+                  lose-on-death: true
+                  steal-on-kill: false
+                  steal-amount: 1
+                  ban-on-zero: true
+                """;
+        Files.writeString(repository.pathFor("classic"), previous);
+        repository.load();
+        var classic = repository.find("classic").orElseThrow();
+        assertEquals(0, classic.banMinutes());
+        assertFalse(classic.allowRevive());
+        assertFalse(classic.lifeItems());
+        assertEquals(previous, Files.readString(repository.pathFor("classic")));
+
+        var timed = new ModeDefinition("classic", "Classic", "Saved by 2.1", "DIAMOND", 3, 10, true, false, 1, true,
+                60, true, true);
+        repository.save(timed, true);
+        String saved = Files.readString(repository.pathFor("classic"));
+        assertTrue(saved.contains("ban-minutes: 60"), saved);
+        assertTrue(saved.contains("allow-revive: true"), saved);
+        assertTrue(saved.contains("life-items: true"), saved);
+        repository.load();
+        assertEquals(timed, repository.find("classic").orElseThrow());
+
+        for (String invalid : new String[]{"ban-minutes: '60'", "ban-minutes: -5", "allow-revive: 'yes'",
+                "life-items: 1"}) {
+            Files.writeString(repository.pathFor("classic"), previous + "  " + invalid + "\n");
+            assertThrows(IOException.class, repository::load, invalid);
+        }
+    }
+
+    @Test
     void canonicalIdMustMatchFilename() throws IOException {
         ModeRepository repository = new ModeRepository(temporary.resolve("modes"));
         repository.save(mode("actual", "data"), false);
