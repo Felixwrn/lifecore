@@ -1,7 +1,7 @@
 name: LifeCore
-version: 2.1.0
+version: 2.1.1
 main: de.felix.lifeplugin.Main
-api-version: '26.3'
+api-version: '26.4'
 author: WRNlabs
 depend: [WRN-API]
 commands:

@@ -1,6 +1,6 @@
 # LifeCore 2.1
 
-A lives and game-mode plugin for **Minecraft 26.3**, **Java 25**, and Spigot/Paper.
+A lives and game-mode plugin for **Minecraft 26.4**, **Java 25**, and Spigot/Paper.
 Install the current **WRN-API** plugin alongside LifeCore.
 
 ## v2.1 features
@@ -19,9 +19,10 @@ Install the current **WRN-API** plugin alongside LifeCore.
 mvn -B -ntp clean verify
 ```
 
-Use JDK 25. Install `target/lifeplugin-2.1.0.jar` and WRN-API into the server's
-`plugins/` folder. MySQL connector and connection-pool dependencies are shaded
-into the LifeCore JAR. No separate JDBC JAR is required.
+Use JDK 25. Install `target/lifeplugin-2.1.1.jar` and WRN-API into the
+`plugins/` folder of a Minecraft 26.4 server; older servers reject this build.
+MySQL connector and connection-pool dependencies are shaded into the LifeCore
+JAR. No separate JDBC JAR is required.
 
 The first start creates configuration, built-in mode definitions and a local
 stone-mining challenge. New players receive the active mode's starting lives;
@@ -135,15 +136,19 @@ stages compatible, newer stable releases automatically; otherwise use
 while the server is running.
 
 A compatible stable GitHub release must attach both the final plugin JAR and
-`lifecore-update.json`. The manifest binds its version, Minecraft `26.3`, exact
+`lifecore-update.json`. The manifest binds its version, Minecraft `26.4`, exact
 release-asset JAR URL and SHA256. The downloader also checks `plugin.yml`, main
 class and archive limits; other plugins and prereleases are rejected.
+
+Updates never cross Minecraft versions. LifeCore 2.1.0 (Minecraft 26.3) therefore
+does not offer or stage 2.1.1: after upgrading the server to 26.4, replace the
+JAR manually once. Later 26.4 releases are then found automatically.
 
 Maintainers can create a manifest from the exact built JAR:
 
 ```sh
-python3 tools/create-update-manifest.py target/lifeplugin-2.1.0.jar \
-  --repository Felixwrn/lifecore --tag v2.1.0 \
+python3 tools/create-update-manifest.py target/lifeplugin-2.1.1.jar \
+  --repository Felixwrn/lifecore --tag v2.1.1 \
   --output target/lifecore-update.json
 ```
 

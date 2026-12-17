@@ -28,6 +28,8 @@ import java.util.jar.JarFile;
 
 /** Verifies release metadata and stages a JAR for the next server restart. Never hot-reloads. */
 public final class UpdateManager {
+    /** The only Minecraft version whose releases this build accepts and stages. */
+    static final String MINECRAFT_VERSION = "26.4";
     private static final String MAIN = "de.felix.lifeplugin.Main";
     private static final int MAX_JAR_BYTES = 32 * 1024 * 1024;
     private final Version current;
@@ -86,7 +88,7 @@ public final class UpdateManager {
         ContentChecks.schema(manifest);
         String manifestVersion = ContentChecks.string(manifest, "version", 64);
         if (!manifestVersion.equals(version.text())) throw new IOException("Release tag and update manifest versions differ");
-        if (!ContentChecks.string(manifest, "minecraft", 16).equals("26.3")) return Optional.empty();
+        if (!ContentChecks.string(manifest, "minecraft", 16).equals(MINECRAFT_VERSION)) return Optional.empty();
         URI jarUrl = uri(ContentChecks.string(manifest, "jarUrl", 2048));
         http.validate(jarUrl);
         boolean attached = assets.entrySet().stream().anyMatch(asset -> asset.getKey().endsWith(".jar") && asset.getValue().equals(jarUrl));
@@ -159,8 +161,8 @@ public final class UpdateManager {
             options.setCodePointLimit(65_536);
             Object parsed = new Yaml(new SafeConstructor(options)).load(yaml);
             if (!(parsed instanceof Map<?, ?> plugin) || !"LifeCore".equals(plugin.get("name")) || !MAIN.equals(plugin.get("main"))
-                    || !"26.3".equals(String.valueOf(plugin.get("api-version"))) || !expectedVersion.equals(String.valueOf(plugin.get("version")))) {
-                throw new IOException("Update JAR is not the matching LifeCore release for Minecraft 26.3");
+                    || !MINECRAFT_VERSION.equals(String.valueOf(plugin.get("api-version"))) || !expectedVersion.equals(String.valueOf(plugin.get("version")))) {
+                throw new IOException("Update JAR is not the matching LifeCore release for Minecraft " + MINECRAFT_VERSION);
             }
             JarEntry main = jar.getJarEntry(MAIN.replace('.', '/') + ".class");
             if (main == null || main.isDirectory() || main.getSize() < 8 || main.getSize() > 4 * 1024 * 1024) {
