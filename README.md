@@ -152,9 +152,15 @@ python3 tools/create-update-manifest.py target/lifeplugin-2.1.1.jar \
   --output target/lifecore-update.json
 ```
 
-The tag-triggered release workflow builds and publishes these two assets when a
-maintainer pushes a matching stable version tag. The POM, plugin descriptor and
-tag version must agree. No tag/release is created by a normal PR build.
+The release workflow builds and publishes these two assets when a maintainer
+pushes a matching stable version tag. It can also be started manually on `main`
+(Actions → Publish verified update → Run workflow, also in GitHub Mobile): it
+then releases the POM version, creates its tag on the tested commit and stops if
+that tag already exists. The POM, plugin descriptor and tag version must agree.
+Release notes come from `.github/release-notes/<tag>.md` when that file exists;
+its `@@JAR_SHA256@@` and `@@MANIFEST_SHA256@@` placeholders are filled in from
+the published files. Otherwise GitHub generates the notes. No tag/release is
+created by a normal PR build.
 
 ## Validation
 
