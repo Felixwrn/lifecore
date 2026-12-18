@@ -12,11 +12,10 @@ public final class ModeBuilderGUI {
         Main plugin = Main.getInstance();
         if (plugin == null || plugin.getMenus() == null || !plugin.isReady()) return;
         try {
-            ModeDefinition mode = plugin.getModes().find(id).orElseGet(() ->
-                    new ModeDefinition(id, id, "", "DIAMOND", 3, 20, true, true, 1, false));
+            ModeDefinition mode = plugin.getModes().find(id).orElseGet(() -> ModeDefinition.template(id));
             plugin.getMenus().openBuilder(player, mode, plugin.getModes().find(id).isPresent());
         } catch (IllegalArgumentException failure) {
-            player.sendMessage("§c" + failure.getMessage());
+            plugin.msg(player, "msg.general.error", "error", failure.getMessage());
         }
     }
 

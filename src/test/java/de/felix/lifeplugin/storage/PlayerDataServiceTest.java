@@ -45,6 +45,23 @@ class PlayerDataServiceTest {
     }
     static PlayerData data(int lives) { return new PlayerData(lives, "en", Map.of(), Set.of()); }
 
+    @Test void newProfilesUseTheConfiguredLanguageAndKeepStoredOnes() {
+        MemoryStorage storage = new MemoryStorage();
+        UUID stored = UUID.randomUUID();
+        UUID fresh = UUID.randomUUID();
+        storage.values.put(stored, new PlayerData(2, "en", Map.of(), Set.of()));
+        try (PlayerDataService service = new PlayerDataService(storage, 3, "auto")) {
+            assertEquals("en", service.load(stored).join().language());
+            assertEquals("auto", service.load(fresh).join().language());
+        }
+        assertEquals("auto", storage.values.get(fresh).language());
+        try (PlayerDataService service = new PlayerDataService(storage, 3)) {
+            assertEquals("en", service.load(UUID.randomUUID()).join().language());
+        }
+        assertThrows(IllegalArgumentException.class, () -> new PlayerDataService(storage, 3, " "));
+        assertThrows(NullPointerException.class, () -> new PlayerDataService(storage, 3, null));
+    }
+
     @Test void loadsOnceUsesDynamicDefaultsAndRequiresLoadedPlayers() {
         MemoryStorage storage = new MemoryStorage();
         UUID uuid = UUID.randomUUID();

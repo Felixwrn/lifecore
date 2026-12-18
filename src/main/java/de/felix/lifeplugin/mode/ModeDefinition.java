@@ -7,11 +7,17 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** The shared, declarative rules used by the GUI, AI and marketplace. */
+/**
+ * The shared, declarative rules used by the GUI, the AI preview and the mode files.
+ * {@code banMinutes} only applies with {@code banOnZero}; 0 means a permanent ban.
+ */
 public record ModeDefinition(String id, String name, String description, String icon,
                              int startingLives, int maxLives, boolean loseOnDeath,
-                             boolean stealOnKill, int stealAmount, boolean banOnZero) {
+                             boolean stealOnKill, int stealAmount, boolean banOnZero,
+                             int banMinutes, boolean allowRevive, boolean lifeItems) {
     public static final int MAX_LIVES = 10_000;
+    /** One year; longer eliminations should use a permanent ban (0). */
+    public static final int MAX_BAN_MINUTES = 525_600;
     public static final int MAX_NAME_LENGTH = 64;
     public static final int MAX_DESCRIPTION_LENGTH = 1_024;
     // Field names are API metadata: unlike Material.isItem()/isAir(), reflecting
@@ -43,6 +49,22 @@ public record ModeDefinition(String id, String name, String description, String 
         if (stealAmount < 0 || stealAmount > maxLives) {
             throw new IllegalArgumentException("Steal amount must be between 0 and max lives");
         }
+        if (banMinutes < 0 || banMinutes > MAX_BAN_MINUTES) {
+            throw new IllegalArgumentException("Ban minutes must be between 0 (permanent) and " + MAX_BAN_MINUTES);
+        }
+    }
+
+    /** Mode files written before 2.2 have no ban duration, revive or life item settings. */
+    public ModeDefinition(String id, String name, String description, String icon,
+                          int startingLives, int maxLives, boolean loseOnDeath,
+                          boolean stealOnKill, int stealAmount, boolean banOnZero) {
+        this(id, name, description, icon, startingLives, maxLives, loseOnDeath, stealOnKill, stealAmount,
+                banOnZero, 0, false, false);
+    }
+
+    /** The starting point for a new mode in the builder. */
+    public static ModeDefinition template(String id) {
+        return new ModeDefinition(id, id, "", "DIAMOND", 3, 10, true, false, 1, false, 0, true, false);
     }
 
     public static String validateId(String id) {

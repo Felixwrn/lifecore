@@ -15,19 +15,33 @@ import java.util.Set;
 
 /** Strict data codec. Unknown fields (including executable options) are rejected. */
 public final class ModeCodec {
-    public static final Set<String> FIELDS = Set.of("id", "name", "description", "icon", "starting-lives",
+    /** Fields every mode must contain; this was the complete schema before 2.2. */
+    public static final Set<String> REQUIRED_FIELDS = Set.of("id", "name", "description", "icon", "starting-lives",
             "max-lives", "lose-on-death", "steal-on-kill", "steal-amount", "ban-on-zero");
+    /** Added in 2.2. Older mode files omit them and keep the previous behaviour. */
+    public static final Set<String> OPTIONAL_FIELDS = Set.of("ban-minutes", "allow-revive", "life-items");
+    /** Every documented field; {@link #toJson} always writes all of them. */
+    public static final Set<String> FIELDS = union(REQUIRED_FIELDS, OPTIONAL_FIELDS);
 
     private ModeCodec() { }
 
     public static ModeDefinition fromJson(JsonObject object) {
-        if (object == null || !object.keySet().equals(FIELDS)) {
+        if (object == null || !object.keySet().containsAll(REQUIRED_FIELDS) || !FIELDS.containsAll(object.keySet())) {
             throw new IllegalArgumentException("A mode must contain exactly the documented fields");
         }
         return new ModeDefinition(string(object, "id"), string(object, "name"), string(object, "description"),
                 string(object, "icon"), integer(object, "starting-lives"), integer(object, "max-lives"),
                 bool(object, "lose-on-death"), bool(object, "steal-on-kill"), integer(object, "steal-amount"),
-                bool(object, "ban-on-zero"));
+                bool(object, "ban-on-zero"),
+                object.has("ban-minutes") ? integer(object, "ban-minutes") : 0,
+                object.has("allow-revive") && bool(object, "allow-revive"),
+                object.has("life-items") && bool(object, "life-items"));
+    }
+
+    private static Set<String> union(Set<String> first, Set<String> second) {
+        Set<String> all = new java.util.HashSet<>(first);
+        all.addAll(second);
+        return Set.copyOf(all);
     }
 
     public static JsonObject toJson(ModeDefinition mode) {
@@ -42,6 +56,9 @@ public final class ModeCodec {
         object.addProperty("steal-on-kill", mode.stealOnKill());
         object.addProperty("steal-amount", mode.stealAmount());
         object.addProperty("ban-on-zero", mode.banOnZero());
+        object.addProperty("ban-minutes", mode.banMinutes());
+        object.addProperty("allow-revive", mode.allowRevive());
+        object.addProperty("life-items", mode.lifeItems());
         return object;
     }
 

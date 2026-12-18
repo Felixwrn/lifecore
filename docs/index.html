@@ -149,7 +149,7 @@ ul,ol{
     <div class="nav">
         <a href="#install">Installation</a>
         <a href="#commands">Commands</a>
-        <a href="#roadmap">LifeCore 2.1</a>
+        <a href="#roadmap">LifeCore 2.2</a>
     </div>
 </div>
 
@@ -158,7 +158,7 @@ ul,ol{
 <div class="hero">
     <h1>WRN LifeCore Docs</h1>
     <p>
-        LifeCore 2.1 for Minecraft 26.4 and Java 25, with WRN API.
+        LifeCore 2.2 for Minecraft 26.4 and Java 25, with WRN API.
     </p>
 </div>
 
@@ -166,7 +166,7 @@ ul,ol{
     <h2>Installation</h2>
 
     <ol>
-        <li>Build <code>lifeplugin-2.1.1.jar</code> with Java 25 and install the current WRN-API.</li>
+        <li>Build <code>lifeplugin-2.2.0.jar</code> with Java 25 and install the current WRN-API. PlaceholderAPI is optional.</li>
         <li>Put both files into your plugins folder</li>
         <li>Restart your server</li>
     </ol>
@@ -176,31 +176,38 @@ ul,ol{
     <h2>Commands</h2>
 
 <pre>
-/livesgui
-/langgui
+/lives
+/lives set &lt;player&gt; &lt;lives&gt;
+/lives history &lt;player&gt;
+/revive &lt;player&gt;
+/withdraw [amount]
+/lang
 /modegui
 /mode create my_mode
 /mode ai my_mode &lt;description&gt;
-/market
 /challenge
+/lifecore reloadlang
 /lifecore update check
 </pre>
 
 </div>
 
 <div class="card" id="roadmap">
-    <h2>LifeCore 2.1 Features</h2>
+    <h2>LifeCore 2.2 Features</h2>
     <ul>
+        <li>Language system: English and German included, more languages as local files</li>
+        <li>Lives commands for the console and offline players, with an audit log</li>
+        <li>UUID bans, optionally time-limited per mode</li>
+        <li>Revive teammates with one of your lives; tradable life items</li>
+        <li>PlaceholderAPI placeholders and events for other plugins</li>
         <li>Reworked pooled MySQL system and asynchronous player profiles</li>
         <li>AI Mode Builder: text to validated game-mode preview</li>
         <li>GUI Mode Builder without AI</li>
-        <li>Configurable HTTPS online features</li>
-        <li>Online Marketplace: verified modes and packs</li>
         <li>Online Challenges with persistent progress and XP rewards</li>
         <li>Verified automatic updates, staged for server restart</li>
     </ul>
     <p>The AI builder requires an API key. MySQL and automatic downloads are configured by the server operator.
-    See the repository README for commands, migration, online catalogue formats and release configuration.</p>
+    See the repository README for commands, language files, migration and release configuration.</p>
 </div>
 
 <div class="footer">

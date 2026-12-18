@@ -15,6 +15,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -27,20 +28,31 @@ public final class ChallengeListener implements Listener {
     private final Consumer<Runnable> mainThread;
     private final Function<UUID, Player> players;
     private final Consumer<String> warning;
+    private final BiFunction<Player, Challenge, String> completion;
 
     public ChallengeListener(Main plugin, ChallengeManager manager) {
         this(manager, plugin.getDataService(), plugin::isReady, plugin::mainThread,
-                uuid -> plugin.getServer().getPlayer(uuid), message -> plugin.getLogger().warning(message));
+                uuid -> plugin.getServer().getPlayer(uuid), message -> plugin.getLogger().warning(message),
+                (player, challenge) -> plugin.text(player, "msg.challenge.completed",
+                        "name", challenge.getName(), "reward", challenge.getReward()));
     }
 
     ChallengeListener(ChallengeManager manager, PlayerDataService data, BooleanSupplier ready,
                       Consumer<Runnable> mainThread, Function<UUID, Player> players, Consumer<String> warning) {
+        this(manager, data, ready, mainThread, players, warning, (player, challenge) ->
+                "§aChallenge completed: §f" + challenge.getName() + " §e(+" + challenge.getReward() + " XP)");
+    }
+
+    ChallengeListener(ChallengeManager manager, PlayerDataService data, BooleanSupplier ready,
+                      Consumer<Runnable> mainThread, Function<UUID, Player> players, Consumer<String> warning,
+                      BiFunction<Player, Challenge, String> completion) {
         this.manager = manager;
         this.data = data;
         this.ready = ready;
         this.mainThread = mainThread;
         this.players = players;
         this.warning = warning;
+        this.completion = completion;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -94,8 +106,7 @@ public final class ChallengeListener implements Listener {
                 if (online == null || !online.isOnline()) return;
                 for (Challenge challenge : completed) {
                     online.giveExp(challenge.getReward());
-                    online.sendMessage("§aChallenge completed: §f" + challenge.getName()
-                            + " §e(+" + challenge.getReward() + " XP)");
+                    online.sendMessage(completion.apply(online, challenge));
                 }
             });
         });

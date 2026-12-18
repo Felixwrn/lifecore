@@ -40,6 +40,34 @@ class ModeDefinitionTest {
         assertThrows(IllegalArgumentException.class, () -> mode("A", "", "DIAMOND", 3, 10, 11));
     }
 
+    @Test
+    void banDurationIsBoundedAndOlderConstructorsKeepThePreviousBehaviour() {
+        assertDoesNotThrow(() -> banMode(0));
+        assertDoesNotThrow(() -> banMode(ModeDefinition.MAX_BAN_MINUTES));
+        assertThrows(IllegalArgumentException.class, () -> banMode(-1));
+        assertThrows(IllegalArgumentException.class, () -> banMode(ModeDefinition.MAX_BAN_MINUTES + 1));
+        var old = mode("A", "", "DIAMOND", 3, 10, 1);
+        assertEquals(0, old.banMinutes());
+        assertFalse(old.allowRevive());
+        assertFalse(old.lifeItems());
+    }
+
+    @Test
+    void templateIsAValidStartForTheBuilder() {
+        var template = ModeDefinition.template("custom_mode");
+        assertEquals("custom_mode", template.id());
+        assertEquals("custom_mode", template.name());
+        assertTrue(template.startingLives() <= template.maxLives());
+        assertTrue(template.allowRevive());
+        assertFalse(template.banOnZero());
+        assertEquals(0, template.banMinutes());
+        assertThrows(IllegalArgumentException.class, () -> ModeDefinition.template("../escape"));
+    }
+
+    private static ModeDefinition banMode(int minutes) {
+        return new ModeDefinition("mode", "A", "", "DIAMOND", 3, 10, true, false, 0, true, minutes, false, false);
+    }
+
     private static ModeDefinition mode(String name, String description, String icon, int starting, int max, int steal) {
         return new ModeDefinition("mode", name, description, icon, starting, max, true, true, steal, false);
     }

@@ -50,7 +50,7 @@ public final class ChatInput implements Listener {
         request.timeout = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (pending.remove(uuid, request)) {
                 Player online = Bukkit.getPlayer(uuid);
-                if (online != null) online.sendMessage("§eChat input expired.");
+                if (online != null) plugin.msg(online, "msg.input.expired");
             }
         }, 20L * 60);
     }
@@ -79,13 +79,13 @@ public final class ChatInput implements Listener {
         Player player = Bukkit.getPlayer(uuid);
         if (player == null || !player.isOnline()) return;
         if (message.equalsIgnoreCase("cancel") || message.equalsIgnoreCase("/cancel")) {
-            player.sendMessage("§eChat input cancelled.");
+            plugin.msg(player, "msg.input.cancelled");
             return;
         }
         try { request.callback.accept(message); }
         catch (RuntimeException failure) {
             plugin.getLogger().warning("Chat input callback failed: " + failure.getClass().getSimpleName());
-            player.sendMessage("§cThe input could not be applied. Reopen the menu and try again.");
+            plugin.msg(player, "msg.input.failed");
         }
     }
 
@@ -96,7 +96,7 @@ public final class ChatInput implements Listener {
         if (request == null) return;
         event.setCancelled(true);
         request.cancelTimer();
-        event.getPlayer().sendMessage("§eChat input cancelled.");
+        plugin.msg(event.getPlayer(), "msg.input.cancelled");
     }
 
     @EventHandler

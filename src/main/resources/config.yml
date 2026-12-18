@@ -1,4 +1,4 @@
-# LifeCore 2.1 — existing lives and challenge-progress are migrated without deletion.
+# LifeCore 2.2 — existing lives and challenge-progress are migrated without deletion.
 default-lives: 3
 max-lives: 10
 mode:
@@ -25,7 +25,6 @@ ai:
   timeout-seconds: 30
 online:
   enabled: true
-  refresh-on-start: true
   timeout-seconds: 15
   allowed-hosts:
     - raw.githubusercontent.com
@@ -33,8 +32,6 @@ online:
     - github.com
     - objects.githubusercontent.com
     - release-assets.githubusercontent.com
-marketplace:
-  catalog-url: https://raw.githubusercontent.com/Felixwrn/lifecore/main/online/catalog.json
 challenges:
   index-url: https://raw.githubusercontent.com/Felixwrn/lifecore/main/online/challenges/index.json
   refresh-on-start: true
@@ -48,3 +45,12 @@ challenge-progress: {}
 settings:
   actionbar: true
   update-interval: 40
+  # Language of new players: auto follows the Minecraft client language. Players change it with /lang.
+  # Bundled: en, de. Override texts or add languages with plugins/LifeCore/lang/<code>.json.
+  default-language: auto
+elimination:
+  # Lives a player gets back when a timed elimination ban (mode setting ban-minutes) has ended.
+  lives-after-ban: 1
+life-items:
+  # Item for withdrawn lives (/withdraw) in modes with life items.
+  material: NETHER_STAR

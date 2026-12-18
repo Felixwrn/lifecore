@@ -163,7 +163,7 @@ public final class ModeRepository {
             else throw new IllegalArgumentException("Invalid YAML field type");
         }
         // Compatibility is limited to the historical GUI builder local-file format.
-        // The online JSON codec continues to require the entire current schema.
+        // Every other file must contain all required fields of the current schema (see ModeCodec).
         if (object.keySet().containsAll(LEGACY_BUILDER_FIELDS)
                 && object.keySet().stream().allMatch(key -> LEGACY_BUILDER_FIELDS.contains(key)
                 || key.equals("lose-on-death"))) {

@@ -17,6 +17,7 @@ import java.util.function.UnaryOperator;
 public final class PlayerDataService implements AutoCloseable {
     private final Storage storage;
     private final int defaultLives;
+    private final String defaultLanguage;
     private final Object lock = new Object();
     private final Map<UUID, PlayerData> cache = new HashMap<>();
     private final Map<UUID, Long> dirty = new HashMap<>();
@@ -27,10 +28,16 @@ public final class PlayerDataService implements AutoCloseable {
     private boolean closed;
     private volatile Thread ioThread;
 
-    public PlayerDataService(Storage storage, int defaultLives) {
+    public PlayerDataService(Storage storage, int defaultLives) { this(storage, defaultLives, "en"); }
+
+    /** @param defaultLanguage language stored for new profiles, e.g. {@code auto} or {@code de} */
+    public PlayerDataService(Storage storage, int defaultLives, String defaultLanguage) {
         this.storage = Objects.requireNonNull(storage);
         if (defaultLives < 0) throw new IllegalArgumentException("Default lives must be nonnegative");
+        // Validates the language with the same rules as stored profiles.
+        new PlayerData(0, defaultLanguage, Map.of(), Set.of());
         this.defaultLives = defaultLives;
+        this.defaultLanguage = defaultLanguage;
         executor = Executors.newSingleThreadExecutor(task -> {
             Thread thread = new Thread(task, "LifeCore-storage");
             thread.setDaemon(true);
@@ -55,7 +62,7 @@ public final class PlayerDataService implements AutoCloseable {
             executor.execute(() -> {
                 try {
                     var existing = storage.load(uuid);
-                    PlayerData data = existing.orElseGet(() -> new PlayerData(startingLives, "en", Map.of(), Set.of()));
+                    PlayerData data = existing.orElseGet(() -> new PlayerData(startingLives, defaultLanguage, Map.of(), Set.of()));
                     if (existing.isEmpty()) storage.save(uuid, data);
                     synchronized (lock) { cache.put(uuid, data); loading.remove(uuid); }
                     result.complete(data);
